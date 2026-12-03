@@ -2345,7 +2345,7 @@
                                             const userMatch = historyFilterUser === "ALL" || log.user === historyFilterUser;
                                             const typeMatch =
                                                 (historySettings.showLogs && (!log.isWheel && log.amount === 0)) || // Journals
-                                                (historySettings.showPunishments && log.isPunishment) || // Wheel Punishments
+                                                (historySettings.showPunishments && (log.isPunishment || log.amount < 0)) || // Wheel Punishments, and a خصم from an ended Library task
                                                 (historySettings.showRewards && log.isWheel && !log.isPunishment) || // Wheel Rewards
                                                 (historySettings.showManualPoints && !log.isWheel && log.amount > 0); // Manual points
                                             return userMatch && typeMatch;
@@ -2430,6 +2430,10 @@
                                                                         {log.amount > 0 ? (
                                                                             <div className="inline-block bg-spanish text-snow font-black text-sm px-2 py-0.5 rounded shadow">
                                                                                 +{log.amount} نقطة
+                                                                            </div>
+                                                                        ) : log.amount < 0 ? (
+                                                                            <div className="inline-block bg-carmine text-snow font-black text-sm px-2 py-0.5 rounded shadow">
+                                                                                −{-log.amount} نقطة
                                                                             </div>
                                                                         ) : log.isPunishment ? (
                                                                             <div className="inline-block bg-carmine/20 border border-carmine text-carmine font-black text-xs px-2 py-0.5 rounded shadow">
@@ -2566,12 +2570,16 @@
                                                             <div className="inline-block bg-verdigris/20 border border-verdigris text-verdigris font-black text-xs px-2 py-0.5 rounded shadow">
                                                                 +{log.amount} نقطة
                                                             </div>
+                                                        ) : log.amount < 0 ? (
+                                                            <div className="inline-block bg-carmine/20 border border-carmine text-carmine font-black text-xs px-2 py-0.5 rounded shadow">
+                                                                −{-log.amount} نقطة
+                                                            </div>
                                                         ) : (
                                                             <div className="inline-block bg-saffron/20 border border-saffron text-saffron font-black text-xs px-2 py-0.5 rounded shadow">
                                                                 سجل
                                                             </div>
                                                         )}
-                                                        <div className="flex items-center gap-1 ml-2">
+                                                        <div className={log.amount < 0 ? "hidden" : "flex items-center gap-1 ml-2"}>
                                                             {!log.isWheel && (
                                                                 <button
                                                                     onClick={() => startEditingJournal(log)}
