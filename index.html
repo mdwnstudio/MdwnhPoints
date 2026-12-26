@@ -550,6 +550,12 @@
         const ROSTER_BASE = 'https://raw.githubusercontent.com/mdwnstudio/MdwnhMembers/main';
         const SLUG_BY_KEY = {};   // "الشعيرة" -> "al-shaeera"
         const NAME_BY_SLUG = {};  // "al-shaeera" -> "الشعيرة"
+        // A name in this file is a DB KEY: players/, history, claims, seasons and the avatars are
+        // all filed under it, so it never changes, even when the member changes their name.
+        // What is SHOWN is the roster's `name`, always through shownName(). The entry here is the
+        // offline fallback for someone whose two differ.
+        const SHOWN_NAME = { "أبو بندر": "عبدالرحمن" };
+        const shownName = (key) => SHOWN_NAME[key] || key;
         const avatarSrc = (name) => SLUG_BY_KEY[name]
             ? `${ROSTER_BASE}/avatars/${SLUG_BY_KEY[name]}.png`
             : `./MdwnhMembers/${name}.png?v=${AVATAR_V}`;
@@ -621,12 +627,12 @@
                                     <div className={`flex-1 min-w-0 flex items-center px-1 ${tied ? 'flex-col sm:flex-row justify-center sm:justify-start gap-1 sm:gap-3' : 'gap-3'}`}>
                                         <div className={`rounded-full overflow-hidden bg-raisin shrink-0 border-2 ${tied ? 'w-10 h-10 sm:w-11 sm:h-11' : 'w-14 h-14'}`}
                                             style={{ borderColor: mine ? tc.color : 'rgba(255,255,255,0.12)' }}>
-                                            <img src={avatarSrc(m.name)} alt={m.name} className="w-full h-full object-cover" onError={(e) => { e.target.src = AVATAR_FALLBACK; }} />
+                                            <img src={avatarSrc(m.name)} alt={shownName(m.name)} className="w-full h-full object-cover" onError={(e) => { e.target.src = AVATAR_FALLBACK; }} />
                                         </div>
                                         {/* Inside a split box the tier colour on the ring and the name is the «you» cue —
                                             a filled pane would read as a second card sitting in the same row. */}
                                         <span className={`font-bold truncate max-w-full ${tied ? 'text-sm sm:text-lg' : 'text-xl'} ${tied && mine ? '' : 'text-snow'}`}
-                                            style={tied && mine ? { color: tc.color } : undefined}>{m.name}</span>
+                                            style={tied && mine ? { color: tc.color } : undefined}>{shownName(m.name)}</span>
                                     </div>
                                 </React.Fragment>
                             );
@@ -679,7 +685,7 @@
                 const mod = show.kind === 45 ? window.Plus45 : window.Plus60;   // the +45 and the +60 shows mount the same way
                 if (!mod || !host.current) { cb.current(); return; }
                 const run = mod.play(document.body, {
-                    name: show.user, avatar: avatarSrc(show.user), from: show.from, to: show.to,
+                    name: shownName(show.user), avatar: avatarSrc(show.user), from: show.from, to: show.to,
                     volume: show.kind === 45 ? 0.55 : 0.6, onContinue: () => cb.current(),
                 });
                 return () => run.destroy();
@@ -1128,9 +1134,9 @@
                 store.del(MEMBER_KEY);
             };
 
-            const getFirstName = (name) => {
-                if (name === "أبو بندر") return "أبو بندر";
-                if (name === "ابو مزاحم") return "ابو مزاحم";
+            const getFirstName = (key) => {
+                const name = shownName(key);
+                if (/^[أا]بو /.test(name)) return name;   // a kunya is both words
                 return name.split(' ')[0];
             };
 
@@ -1452,7 +1458,7 @@
             };
 
             const performAdminDeleteHistoryEntry = async (log) => {
-                if (!(await askUser(`هل أنت متأكد من حذف هذا الإنجاز لـ ${log.user}؟ سيتم خصم ${log.amount} نقطة من رصيده.`, { okLabel: 'حذف', danger: true }))) return;
+                if (!(await askUser(`هل أنت متأكد من حذف هذا الإنجاز لـ ${shownName(log.user)}؟ سيتم خصم ${log.amount} نقطة من رصيده.`, { okLabel: 'حذف', danger: true }))) return;
                 try {
                     // 1. Update Player Score
                     const playerRef = ref(db, `players/${log.user}/totalPoints`);
@@ -1471,7 +1477,7 @@
             };
 
             const performAdminEditHistoryPoints = async (log) => {
-                const newPointsStr = await askUser(`تعديل نقاط ${log.user}\nالنقاط الحالية: ${log.amount}\nأدخل النقاط الجديدة:`, { input: true, value: log.amount, okLabel: 'حفظ' });
+                const newPointsStr = await askUser(`تعديل نقاط ${shownName(log.user)}\nالنقاط الحالية: ${log.amount}\nأدخل النقاط الجديدة:`, { input: true, value: log.amount, okLabel: 'حفظ' });
                 if (newPointsStr === null) return;
                 const newPoints = parseInt(newPointsStr);
                 if (isNaN(newPoints)) return alert("يرجى إدخال رقم صحيح.");
@@ -1727,10 +1733,10 @@
                                                 <div key={p.name} className={`sbr-p place-${place} ${p.name === sabhaMe ? 'is-me' : ''}`}>
                                                     <span className="sbr-crown">{place === 1 ? '👑' : place === 2 ? '🥈' : '🥉'}</span>
                                                     <div className="sbr-p-av">
-                                                        <img src={avatarSrc(p.name)} alt={p.name} loading="lazy"
+                                                        <img src={avatarSrc(p.name)} alt={shownName(p.name)} loading="lazy"
                                                              onError={(e) => { e.target.src = AVATAR_FALLBACK; }} />
                                                     </div>
-                                                    <span className="sbr-p-name">{p.name}</span>
+                                                    <span className="sbr-p-name">{shownName(p.name)}</span>
                                                     <span className="sbr-p-pts">{toArabicNum(p.total)}</span>
                                                     <span className="sbr-p-days">{toArabicNum(p.days)} يوم</span>
                                                 </div>
@@ -1745,11 +1751,11 @@
                                                 <div key={p.name} className={`sbr-row ${p.name === sabhaMe ? 'is-me' : ''}`}>
                                                     <span className="sbr-rank">{toArabicNum(i + 4)}</span>
                                                     <div className="sbr-av">
-                                                        <img src={avatarSrc(p.name)} alt={p.name} loading="lazy"
+                                                        <img src={avatarSrc(p.name)} alt={shownName(p.name)} loading="lazy"
                                                              onError={(e) => { e.target.src = AVATAR_FALLBACK; }} />
                                                     </div>
                                                     <div className="sbr-who">
-                                                        <b>{p.name}</b>
+                                                        <b>{shownName(p.name)}</b>
                                                         <span>{toArabicNum(p.days)} يوم · 🔥 {toArabicNum(p.run)} · 🌅 {toArabicNum(p.fajr)}</span>
                                                     </div>
                                                     <span className="sbr-pts">{toArabicNum(p.total)}</span>
@@ -1872,7 +1878,7 @@
                                             <div key={r.name} className={`badr-row ${r.name === currentUser ? 'me' : ''}`}>
                                                 <div className="badr-rank">{r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : toArabicNum(r.rank)}</div>
                                                 <div className="badr-av"><img src={avatarSrc(r.name)} alt="" loading="lazy" onError={(e) => { e.target.src = AVATAR_FALLBACK; }} /></div>
-                                                <span className="badr-name">{r.name}</span>
+                                                <span className="badr-name">{shownName(r.name)}</span>
                                                 <span className="badr-pts">{r.points}</span>
                                             </div>
                                         ))}
@@ -1980,12 +1986,12 @@
                                         ) : (
                                             <div className="flex items-center gap-4">
                                                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 border-verdigris overflow-hidden bg-raisin shrink-0">
-                                                    <img src={avatarSrc(currentUser)} alt={currentUser} className="w-full h-full object-cover" />
+                                                    <img src={avatarSrc(currentUser)} alt={shownName(currentUser)} className="w-full h-full object-cover" />
                                                 </div>
                                                 <div>
                                                     <p className="text-snow/60 text-sm">مرحباً بك،</p>
                                                     <div className="flex items-center gap-2 flex-wrap">
-                                                        <h1 className="text-2xl font-black text-snow drop-shadow-md">{currentUser}</h1>
+                                                        <h1 className="text-2xl font-black text-snow drop-shadow-md">{shownName(currentUser)}</h1>
                                                         {userTierConfig && !hideBoard && (
                                                             <span className="text-xs font-black px-4 py-1 rounded-full" style={{ background: userTierConfig.bg, color: userTierConfig.color, border: `1px solid ${userTierConfig.border}`, boxShadow: `0 0 10px ${userTierConfig.glow}` }}>
                                                                 {userTierConfig.emoji} {userTierConfig.nameAr}
@@ -2041,7 +2047,7 @@
                                 {!adminMode && (
                                     <div className="flex items-baseline gap-x-3 gap-y-1 flex-wrap mb-3 px-2">
                                         <h2 className="text-2xl sm:text-3xl font-black text-snow drop-shadow-md">تسجيل الإنجازات</h2>
-                                        <p className="text-snow/70 text-sm">تتم إضافة النقاط إلى: <strong className="text-verdigris font-black">{activeActionUser}</strong></p>
+                                        <p className="text-snow/70 text-sm">تتم إضافة النقاط إلى: <strong className="text-verdigris font-black">{shownName(activeActionUser)}</strong></p>
                                     </div>
                                 )}
 
@@ -2057,7 +2063,7 @@
                                                     onClick={() => setShowMemberSelectOverlay('target')}
                                                     className="flex-1 bg-darker text-snow border border-snow/10 rounded-xl px-6 py-4 hover:bg-darker/80 transition-colors focus:outline-none focus:border-spanish font-bold text-lg text-right flex items-center justify-between shadow-inner"
                                                 >
-                                                    <span>{targetUser || "اختر العضو..."}</span>
+                                                    <span>{targetUser ? shownName(targetUser) : "اختر العضو..."}</span>
                                                     <span className="text-snow/40 text-sm">▼</span>
                                                 </button>
 
@@ -2085,7 +2091,7 @@
                                         {adminMode && (
                                             <div className="text-center mb-6">
                                                 <h2 className="text-3xl font-black text-snow mb-2 drop-shadow-md">تسجيل الإنجازات</h2>
-                                                <p className="text-snow/70 pb-2">تتم إضافة النقاط إلى: <strong className="text-verdigris font-black text-lg">{activeActionUser}</strong></p>
+                                                <p className="text-snow/70 pb-2">تتم إضافة النقاط إلى: <strong className="text-verdigris font-black text-lg">{shownName(activeActionUser)}</strong></p>
                                             </div>
                                         )}
 
@@ -2201,9 +2207,9 @@
                                                     style={{ background: 'rgba(244,200,43,0.1)', borderColor: 'rgba(244,200,43,0.5)' }}>
                                                     <div className="w-8 shrink-0 text-center font-black text-xl text-saffron">؟</div>
                                                     <div className="w-14 h-14 rounded-full overflow-hidden bg-raisin shrink-0 border-2 border-saffron">
-                                                        <img src={avatarSrc(currentUser)} alt={currentUser} className="w-full h-full object-cover" onError={(e) => { e.target.src = AVATAR_FALLBACK; }} />
+                                                        <img src={avatarSrc(currentUser)} alt={shownName(currentUser)} className="w-full h-full object-cover" onError={(e) => { e.target.src = AVATAR_FALLBACK; }} />
                                                     </div>
-                                                    <span className="flex-1 min-w-0 font-bold text-xl text-snow truncate">{currentUser}</span>
+                                                    <span className="flex-1 min-w-0 font-bold text-xl text-snow truncate">{shownName(currentUser)}</span>
                                                     <span className="shrink-0 font-black text-3xl text-saffron">{myBoardPoints}</span>
                                                 </div>
                                             ) : (
@@ -2389,7 +2395,7 @@
                                                             onClick={() => setShowMemberSelectOverlay('history')}
                                                             className="bg-darker/60 text-snow border border-snow/10 rounded-xl px-6 py-3 hover:bg-darker transition-colors focus:outline-none focus:border-saffron font-bold text-sm w-full sm:w-auto shadow-inner flex items-center justify-between gap-3 min-w-[150px]"
                                                         >
-                                                            <span>{historyFilterUser === 'ALL' ? 'عرض الكل' : historyFilterUser}</span>
+                                                            <span>{historyFilterUser === 'ALL' ? 'عرض الكل' : shownName(historyFilterUser)}</span>
                                                             <span className="text-snow/40 text-[10px]">▼</span>
                                                         </button>
                                                     </div>
@@ -2402,11 +2408,11 @@
                                                         displayedHistory.map((log) => (
                                                             <div key={log.id} className="flex gap-4 p-4 rounded-2xl bg-darker/60 border border-snow/5 hover:border-spanish/30 transition-colors">
                                                                 <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden border border-snow/10 bg-raisin shrink-0">
-                                                                    <img src={avatarSrc(log.user)} alt={log.user} className="w-full h-full object-cover" />
+                                                                    <img src={avatarSrc(log.user)} alt={shownName(log.user)} className="w-full h-full object-cover" />
                                                                 </div>
                                                                 <div className="flex-1">
                                                                     <div className="flex justify-between items-start mb-1">
-                                                                        <span className="font-bold text-lg text-snow">{log.user}</span>
+                                                                        <span className="font-bold text-lg text-snow">{shownName(log.user)}</span>
                                                                         <div className="flex gap-2">
                                                                             {log.isWheel && !log.isPunishment && (
                                                                                 <span className="bg-saffron/10 border border-saffron/30 text-saffron text-[10px] px-2 py-0.5 rounded-full font-black animate-pulse">
@@ -2615,7 +2621,7 @@
                         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/70 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]">
                             <div className="glass-panel w-full max-w-md mx-4 p-6 shadow-[0_30px_80px_rgba(0,0,0,0.8)] border-snow/10 animate-[slideDownFade_0.25s_ease-out]">
                                 <h3 className="text-xl font-black text-snow mb-1">تعديل العمل</h3>
-                                <p className="text-snow/40 text-xs mb-4">{editPopup.log.user} — {editPopup.log.amount > 0 ? `+${editPopup.log.amount} نقطة` : 'سجل'}</p>
+                                <p className="text-snow/40 text-xs mb-4">{shownName(editPopup.log.user)} — {editPopup.log.amount > 0 ? `+${editPopup.log.amount} نقطة` : 'سجل'}</p>
                                 <div className="flex flex-col gap-4">
                                     <textarea
                                         rows="4"
@@ -2695,7 +2701,7 @@
                                 <div className="c30-ring c30-ring--late"></div>
                                 <div className="c30-float">
                                     <div className="c30-av">
-                                        <img src={avatarSrc(celebration.user)} alt={celebration.user} />
+                                        <img src={avatarSrc(celebration.user)} alt={shownName(celebration.user)} />
                                     </div>
                                     <div className="c30-badge">
                                         <div className="c30-badge__wob">
@@ -2742,7 +2748,7 @@
                             <div className="glass-panel w-full max-w-sm p-8 text-center border-2" style={{ borderColor: '#0084c1', boxShadow: '0 0 100px rgba(0,132,193,0.3)' }}>
                                 <div className="relative w-32 h-32 mx-auto mb-6">
                                     <div className="w-full h-full rounded-full overflow-hidden border-4" style={{ borderColor: '#0084c1' }}>
-                                        <img src={avatarSrc(celebrationCard.user)} alt={celebrationCard.user} className="w-full h-full object-cover" />
+                                        <img src={avatarSrc(celebrationCard.user)} alt={shownName(celebrationCard.user)} className="w-full h-full object-cover" />
                                     </div>
                                     <img src="./points-stickers/30.webp" alt="+30" className="absolute" style={{ width: '52%', right: '-16%', bottom: '-10%', transform: 'rotate(-12deg)', filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.45))' }} />
                                 </div>
@@ -2910,7 +2916,7 @@
                                     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-explosiveIn p-4">
                                         <div className={`glass-panel w-full max-w-sm p-8 text-center border-2 shadow-[0_0_100px_rgba(0,0,0,0.5)] ${activeWheelType === 'PUNISHMENT' ? 'border-carmine shadow-carmine/20' : 'border-verdigris shadow-verdigris/20'}`}>
                                             <div className={`w-32 h-32 rounded-full mx-auto mb-6 overflow-hidden border-4 ${activeWheelType === 'PUNISHMENT' ? 'border-carmine' : 'border-verdigris'}`}>
-                                                <img src={avatarSrc(currentUser)} alt={currentUser} className="w-full h-full object-cover" />
+                                                <img src={avatarSrc(currentUser)} alt={shownName(currentUser)} className="w-full h-full object-cover" />
                                             </div>
                                             <h3 className={`text-4xl font-black mb-4 ${activeWheelType === 'PUNISHMENT' ? 'text-carmine' : 'text-verdigris'}`}>
                                                 {activeWheelType === 'PUNISHMENT' ? 'صدر الحكم!' : 'مبروووك! 🎉'}
@@ -2967,10 +2973,10 @@
                                             className="group flex flex-col items-center gap-2 transition-transform hover:-translate-y-1 active:scale-95"
                                         >
                                             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-[3px] border-darker bg-darker overflow-hidden group-hover:border-saffron transition-colors shadow-lg">
-                                                <img src={avatarSrc(name)} alt={name} className="w-full h-full object-cover" loading="lazy" />
+                                                <img src={avatarSrc(name)} alt={shownName(name)} className="w-full h-full object-cover" loading="lazy" />
                                             </div>
                                             <span className="text-snow font-bold text-sm tracking-wide bg-darker/80 px-4 py-1.5 rounded-full group-hover:bg-saffron group-hover:text-darker transition-colors">
-                                                {name}
+                                                {shownName(name)}
                                             </span>
                                         </button>
                                     ))}
@@ -3022,7 +3028,7 @@
                                     {/* Avatar with tier badge */}
                                     <div className="relative w-24 h-24 mx-auto mb-4">
                                         <div className="w-24 h-24 rounded-full overflow-hidden border-4" style={{ borderColor: promotionNewTier.color }}>
-                                            <img src={avatarSrc(currentUser)} alt={currentUser} className="w-full h-full object-cover" onError={(e) => { e.target.src = AVATAR_FALLBACK; }} />
+                                            <img src={avatarSrc(currentUser)} alt={shownName(currentUser)} className="w-full h-full object-cover" onError={(e) => { e.target.src = AVATAR_FALLBACK; }} />
                                         </div>
                                         <div className="absolute -bottom-1 -left-1 w-10 h-10 rounded-full flex items-center justify-center text-xl border-2 border-darker" style={{ background: promotionNewTier.bg, borderColor: promotionNewTier.color }}>
                                             {promotionNewTier.emoji}
@@ -3078,7 +3084,7 @@
                                     <div className="relative px-8 pt-8 pb-7">
                                         <p className="text-xs font-black tracking-widest mb-4" style={{ color: accent }}>✦ مهمة مكتملة ✦</p>
                                         <div className="w-20 h-20 rounded-full overflow-hidden border-4 mx-auto mb-3" style={{ borderColor: accent }}>
-                                            <img src={avatarSrc(currentUser)} alt={currentUser} className="w-full h-full object-cover" onError={(e) => { e.target.src = AVATAR_FALLBACK; }} />
+                                            <img src={avatarSrc(currentUser)} alt={shownName(currentUser)} className="w-full h-full object-cover" onError={(e) => { e.target.src = AVATAR_FALLBACK; }} />
                                         </div>
                                         <h3 className="text-2xl font-black text-snow mb-1">أحسنت، {getFirstName(currentUser)}!</h3>
                                         <p className="text-sm font-bold text-snow/55 mb-4">أتممت «{claim.title}»</p>
@@ -3109,6 +3115,7 @@
                     if (m.dummy) return;
                     SLUG_BY_KEY[m.dbKey] = m.slug;
                     NAME_BY_SLUG[m.slug] = m.dbKey;
+                    if (m.name) SHOWN_NAME[m.dbKey] = m.name;
                     if (m.email && m.active !== false) EMAIL_TO_KEY[cleanEmail(m.email)] = m.dbKey;
                 });
                 ROSTER.ok = true;
